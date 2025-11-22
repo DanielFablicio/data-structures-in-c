@@ -9,9 +9,10 @@ string_t s2 = NULL;
 void setUp(void) {}
 
 void tearDown(void) {
-    string_delete(s1);
-    s1 = NULL;
-
+    if (s1 != NULL) {
+        string_delete(s1);
+        s1 = NULL;
+    }
     if (s2 != NULL) {
         string_delete(s2);
         s2 = NULL;
