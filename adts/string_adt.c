@@ -1,9 +1,10 @@
 #include "string_adt.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
 
-#define BASE_CAPACITY 8
+#define BASE_CAPACITY 16
 #define GROW_FACTOR 1.5
 
 static inline ssize_t ssabs(ssize_t a) {
@@ -63,6 +64,59 @@ void string_delete(string_t s) {
     free(s);
 }
 
+char string_get(const string_t s, size_t index) {
+    assert(s != NULL);
+    assert(index < s->len);
+    return s->buf[index];
+}
+
+void string_set(string_t s, size_t index, char c) {
+    assert(s != NULL);
+    assert(index < s->len);
+
+    s->buf[index] = c;
+}
+
+const char *string_cstr(const string_t s) {
+    assert(s != NULL);
+    return s->buf;
+}
+
+size_t string_len(const string_t s) {
+    assert(s != NULL);
+    return s->len;
+}
+
+size_t string_cap(const string_t s) {
+    assert(s != NULL);
+    return s->cap;
+}
+
+bool string_grow(string_t s, size_t new_capacity) {
+    assert(s != NULL);
+    if (new_capacity < s->cap) return true;
+
+    new_capacity *= GROW_FACTOR;
+    char *rs_buf = realloc(s->buf, new_capacity);
+    if (!rs_buf) return false;
+
+    s->buf = rs_buf;
+    s->cap = new_capacity;
+    return true;
+}
+
+string_t string_shrink(string_t s) {
+    assert(s != NULL);
+
+    size_t new_cap = s->len + 1;
+    char *rs_buf = realloc(s->buf, new_cap);
+    if (!rs_buf) return NULL;
+
+    s->buf = rs_buf;
+    s->cap = new_cap;
+    return s;
+}
+
 string_t string_assign(string_t dest, const string_t src) {
     assert(src != NULL);
     return string_assign_cstr(dest, src->buf);
@@ -94,29 +148,6 @@ size_t string_copy(string_t s, char *buf, size_t pos, size_t len) {
     memcpy(buf, &s->buf[pos], len_copy);
 
     return len_copy;
-}
-
-size_t string_len(const string_t s) {
-    assert(s != NULL);
-    return s->len;
-}
-
-size_t string_cap(const string_t s) {
-    assert(s != NULL);
-    return s->cap;
-}
-
-bool string_grow(string_t s, size_t new_capacity) {
-    assert(s != NULL);
-    if (new_capacity < s->cap) return true;
-
-    new_capacity *= GROW_FACTOR;
-    char *rs_buf = realloc(s->buf, new_capacity);
-    if (!rs_buf) return false;
-
-    s->buf = rs_buf;
-    s->cap = new_capacity;
-    return true;
 }
 
 string_t string_clear(string_t s) {
@@ -185,22 +216,31 @@ string_t string_concat(string_t dest, const string_t src) {
     return dest;
 }
 
-const char *string_cstr(const string_t s) {
+string_t string_push_back(string_t s, char c) {
     assert(s != NULL);
-    return s->buf;
+    assert(c != '\0');
+
+    if (s->len == s->cap) {
+        if (!string_grow(s, s->cap + 1)) {
+            return NULL;
+        }
+    }
+
+    s->buf[s->len] = c;
+    s->len++;
+    s->buf[s->len] = '\0';
+    return s;
 }
 
-char string_get(const string_t s, size_t index) {
+char string_pop_back(string_t s) {
     assert(s != NULL);
-    assert(index < s->len);
-    return s->buf[index];
-}
 
-void string_set(string_t s, size_t index, char c) {
-    assert(s != NULL);
-    assert(index < s->len);
+    const int idx = s->len - 1;
+    char c = s->buf[idx];
+    s->buf[idx] = '\0';
+    s->len--;
 
-    s->buf[index] = c;
+    return c;
 }
 
 int string_compare(const string_t s1, const string_t s2) {
@@ -229,6 +269,36 @@ ssize_t string_find(const string_t s, const char *substr) {
     if (sp == NULL) return -1;
 
     return ssabs(s->buf - sp);
+}
+
+ssize_t string_rfind(const string_t s, const char *substr) {
+    assert(s != NULL);
+    assert(substr != NULL);
+
+    const size_t len = strlen(substr);
+    if (s->len < len) {
+        return -1;
+    }
+
+    const char lastch = substr[len - 1];
+
+    for (size_t i = 0; i < s->len; i++) {
+        const size_t idx = s->len - i - 1;
+        const char ch = s->buf[idx];
+        if (ch == lastch) {
+            if (s->len - i < len) {
+                break;
+            }
+            const size_t start = idx - len;
+            puts(&s->buf[start]);
+            puts(substr);
+            if (memcmp(&s->buf[start], substr, len) == 0) {
+                return start;
+            }
+        }
+    }
+
+    return -1;
 }
 
 bool string_empty(const string_t s) {

@@ -37,7 +37,7 @@ size_t string_cap(const string_t s);
 bool string_grow(string_t s, size_t new_capacity);
 
 // Requests the string to reduce its capacity to fit its size.
-int string_shrink_to_fit(string_t s);
+string_t string_shrink(string_t s);
 
 // Assigns a new value to the string, replacing its current contents.
 // Act as an alias for string_assign_cstr(dest, string_cstr(src)).
