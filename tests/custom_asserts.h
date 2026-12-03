@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <sys/wait.h>
+#include <signal.h>
 #include <fcntl.h>
 
 #define TEST_ASSERT_ABORT(fn)                           \
