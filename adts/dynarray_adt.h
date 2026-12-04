@@ -1,5 +1,5 @@
-#ifndef DYN_ARRAY_H
-#define DYN_ARRAY_H
+#ifndef DYNARRAY_ADT_H
+#define DYNARRAY_ADT_H
 
 #include <stdbool.h>
 #include <stddef.h>

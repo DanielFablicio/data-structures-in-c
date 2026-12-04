@@ -1,5 +1,5 @@
 #include "stack_adt.h"
-#include "dynarray.h"
+#include "dynarray_adt.h"
 #include <assert.h>
 #include <stdlib.h>
 

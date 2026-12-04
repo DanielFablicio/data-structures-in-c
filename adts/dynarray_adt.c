@@ -1,4 +1,4 @@
-#include "dynarray.h"
+#include "dynarray_adt.h"
 #include <stdlib.h>
 #include <assert.h>
 #include <string.h>

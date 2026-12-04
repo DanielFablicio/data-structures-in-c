@@ -1,6 +1,6 @@
 #include "framework/unity.h"
 #include "custom_asserts.h"
-#include "../adts/dynarray.h"
+#include "../adts/dynarray_adt.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
