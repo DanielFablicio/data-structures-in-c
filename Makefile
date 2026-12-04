@@ -7,8 +7,12 @@ LDFLAGS   := $(SANITIZER)
 BIN_DIR := bin
 OBJ_DIR := obj
 
-# Convention: tests/test_<name>.c tests the ADT in adts/<name>.c
-# and becomes its own executable: bin/test_<name>
+# Convention: tests/test_<name>.c is the test of the module <name> and becomes
+# its own executable: bin/test_<name>
+# Every adts/*.c is compiled into ONE static library (obj/libadts.a). Each test
+# is linked against that library, and the linker takes from it only the modules
+# the test actually needs. So a module can use another one (stack.c calling
+# dynarray_*) with no extra rule: just #include "dynarray.h" and call it.
 UNITY_SRC  := tests/framework/unity.c
 TEST_SRCS  := $(wildcard tests/test_*.c)
 ADT_SRCS   := $(wildcard adts/*.c)
@@ -17,9 +21,10 @@ TEST_NAMES := $(patsubst tests/test_%.c,%,$(TEST_SRCS))
 TEST_BINS  := $(addprefix $(BIN_DIR)/test_,$(TEST_NAMES))
 
 UNITY_OBJ  := $(UNITY_SRC:%.c=$(OBJ_DIR)/%.o)
-OBJS       := $(UNITY_OBJ) \
-              $(ADT_SRCS:%.c=$(OBJ_DIR)/%.o) \
-              $(TEST_SRCS:%.c=$(OBJ_DIR)/%.o)
+ADT_OBJS   := $(ADT_SRCS:%.c=$(OBJ_DIR)/%.o)
+TEST_OBJS  := $(TEST_SRCS:%.c=$(OBJ_DIR)/%.o)
+ADT_LIB    := $(OBJ_DIR)/libadts.a
+OBJS       := $(UNITY_OBJ) $(ADT_OBJS) $(TEST_OBJS)
 
 all: test
 
@@ -33,14 +38,22 @@ test: $(TEST_BINS)
 	done; \
 	exit $$fail
 
-# make run-string_adt  ->  builds and runs only bin/test_string_adt
+# make run-stack  ->  builds and runs only bin/test_stack
 run-%: $(BIN_DIR)/test_%
 	./$<
 
-# bin/test_X links tests/test_X.c + adts/X.c + Unity
-$(TEST_BINS): $(BIN_DIR)/test_%: $(OBJ_DIR)/tests/test_%.o $(OBJ_DIR)/adts/%.o $(UNITY_OBJ)
+# The library: all the ADT objects. 'ar' rebuilds it when any of them changes.
+$(ADT_LIB): $(ADT_OBJS)
 	@mkdir -p $(dir $@)
-	$(CC) $(LDFLAGS) $^ -o $@
+	rm -f $@
+	ar rcs $@ $^
+
+# bin/test_X links tests/test_X.o + Unity + the library of ADTs.
+# The library goes LAST: the linker only looks for unresolved symbols in it
+# among the objects that came before.
+$(TEST_BINS): $(BIN_DIR)/test_%: $(OBJ_DIR)/tests/test_%.o $(UNITY_OBJ) $(ADT_LIB)
+	@mkdir -p $(dir $@)
+	$(CC) $(LDFLAGS) $(filter %.o,$^) $(ADT_LIB) -o $@
 
 $(OBJ_DIR)/%.o: %.c
 	@mkdir -p $(dir $@)
